@@ -2214,6 +2214,8 @@ function saveIssue(s,campaign=activeCampaign){
  if(s.resume!==undefined&&(!record(s.resume)||s.ending||typeof s.resume.scene!=='string'||
     typeof s.resume.point!=='string'||!dialogueRows(s.resume.scene,s.resume.point)))
   return 'This story interaction is unavailable.';
+ if(s.decision!==undefined&&(!record(s.decision)||!knownDecision(s.decision)))
+  return 'This story decision is invalid.';
  if(!whole(s.date,8640000000000000)||(s.sequence!==undefined&&!whole(s.sequence,Number.MAX_SAFE_INTEGER))||
     !whole(s.step,7)||!whole(s.tonics,99))
   return 'The save data is incomplete or damaged.';
@@ -2591,7 +2593,19 @@ function defineDialogue(id,lines){
   if(typeof point!=='string'||!point||anchors.has(point)||!row[3])
    throw Error('Expected a unique dialogue choice ID.');
   anchors.set(point,i);
-  return Object.assign(row.slice(),{resume:{scene:id,point}});
+  const choice=Object.assign(row.slice(),{resume:{scene:id,point}});
+  // Named choices can pair each label with stable answer and reaction IDs.
+  if(row[3].some(option=>typeof option!=='string')){
+   const seen=new Set();
+   choice.outcomes=row[3].map(({label,answer,reaction})=>{
+    if(![label,answer,reaction].every(v=>typeof v==='string'&&v)||seen.has(answer))
+     throw Error('Expected a unique answer ID and a reaction ID.');
+    seen.add(answer);
+    return {answer,reaction};
+   });
+   choice[3]=row[3].map(option=>option.label);
+  }
+  return choice;
  });
  dialogueScripts.set(id,{rows,anchors});
 }
@@ -2600,6 +2614,11 @@ function dialogueRows(id,point){
  if(!script)return null;
  const index=point===undefined?0:script.anchors.get(point);
  return index===undefined?null:script.rows.slice(index);
+}
+function knownDecision(decision){
+ const {scene,point,answer,reaction}=decision;
+ return Object.keys(decision).length===4&&typeof scene==='string'&&typeof point==='string'&&
+  dialogueRows(scene,point)?.[0].outcomes?.some(o=>o.answer===answer&&o.reaction===reaction);
 }
 function talk(rows,done=enterField){
  setMode('talk');scenery(g.map);fieldMusic();points=landmarks();
@@ -2633,7 +2652,11 @@ function finishLine(){
  const div=document.createElement('div');div.className='decide';
  div.innerHTML=page[3].map(c=>'<button class="option">'+icon('star')+c+'</button>').join('');
  $('.speech').appendChild(div);
- navigation(div,'.option',i=>{nav=null;delete g.resume;checkpointPending=true;page[4](i)});
+ navigation(div,'.option',i=>{
+  nav=null;delete g.resume;checkpointPending=true;
+  if(page.outcomes)g.decision={...page.resume,...page.outcomes[i]};
+  page[4](i);
+ });
 }
 function start(campaign=saveIdentity.campaign,previous=null){
  if(!campaignIds.includes(campaign))return;

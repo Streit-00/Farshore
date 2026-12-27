@@ -1,5 +1,15 @@
 # Farshore development changelog
 
+## Checkpoint 21
+
+[Play the test build](./) · [Play the stable game](../)
+
+A named choice can now save the selected answer and its immediate reaction together. A private test tried both answers from the same earlier save. Each produced one autosave and kept its own result after reload and Continue, without repeating the reaction.
+
+The test interaction stays outside the playable game. This update adds no campaign dialogue, trust changes or rewards. The test build continues to use separate saves and settings.
+
+Build SHA-256 is `858990709736651c4da99a45ef42b44789902fa64e7028651041c959cf49b786`.
+
 ## Checkpoint 20
 
 [Play the test build](./) · [Play the stable game](../)
