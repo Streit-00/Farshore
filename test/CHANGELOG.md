@@ -1,5 +1,15 @@
 # Farshore development changelog
 
+## Checkpoint 32
+
+[Play the test build](./) · [Play the stable game](../)
+
+After choosing a campaign in New Game, you can select Male or Female and review your choice. Back lets you change it. The current opening still uses the original character and does not save this selection. Starting over in an occupied campaign still requires confirmation.
+
+Campaign cards now show the name on the latest playable save when a character profile is present. The game explains why an imported name is invalid and clears the warning when you retry with a valid file. Older saves still work without conversion.
+
+Build SHA-256 is `3dda676f775cfbae1031fb9ab7c0793a5816de7123989953ce3eb8b5abbf0bf2`.
+
 ## Checkpoint 30
 
 [Play the test build](./) · [Play the stable game](../)
