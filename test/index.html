@@ -2749,6 +2749,16 @@ function portrait(id){
  return '<div class="portrait face-'+id+'"></div>';
 }
 const choose=(speaker,words,choices,action)=>[speaker,words,null,choices,action];
+function protagonistName(){
+ const label=profileName(g.profile?g.profile.name:cast.ren);
+ label.style.overflowWrap='anywhere';
+ return label;
+}
+// Resolve authored wording per visit. Older saves have no recorded gender.
+const protagonistLine=(speaker,wording)=>[speaker,()=>{
+ const text=wording[g.profile?.gender??'legacy'];
+ return text.split(/(\{name\})/).map(part=>part==='{name}'?protagonistName():part);
+}];
 // Resolve on each visit so a different save can use the same dialogue script.
 const replyTo=(speaker,fallback,{scene,point},lines)=>[speaker,decision=>
  decision&&decision.scene===scene&&decision.point===point&&Object.hasOwn(lines,decision.answer)
@@ -2817,23 +2827,31 @@ function nextPage(){
  }
  if(page.resume)g.resume=page.resume;
  if(page[5]){scenery(page[5]);wipe()}
- const name=who==='voice'&&g.ending?'Ada':cast[who],hasFace=['ren','pip','orin'].includes(who);
+ const name=who==='protagonist'?protagonistName():who==='voice'&&g.ending?'Ada':cast[who];
+ const hasFace=['ren','pip','orin'].includes(who);
  sfx(sound||'page');
  scene.innerHTML=`<div class="speech ${sceneArt==='kanda'?'night':''}">
  <div role="dialog" class="textbox panel ${hasFace?'hasface':''}">
  ${hasFace?portrait(who):''}<div class="words">
- ${name?'<div class="name">'+name+'</div>':'<div class="tag">The Last Skyrail</div>'}
+ ${name?'<div class="name"></div>':'<div class="tag">The Last Skyrail</div>'}
  <div class="line" aria-live="polite"></div></div>
  ${choices?'':'<button id="next" aria-label="Advance dialogue">Next '+icon('down')+'</button>'}</div>
  </div>`;
+ if(name)$('.words .name').append(name);
  const box=$('.speech');box.onclick=()=>nextPage();
  fullLine=line;
  if(prefs.fast||reduced||choices){finishLine();return}
  const el=$('.line');let count=0;
- typing=setInterval(()=>{if((count+=2)>=line.length)finishLine();else el.textContent=line.slice(0,count)},26);
+ // Reveal the isolated name as a unit, never part of a letter or accent.
+ if(Array.isArray(line))line=line.flatMap(part=>typeof part==='string'?[...part]:part);
+ typing=setInterval(()=>{if((count+=2)>=line.length)finishLine();else showLine(el,line.slice(0,count))},26);
+}
+function showLine(el,line){
+ if(Array.isArray(line))el.replaceChildren(...line);
+ else el.textContent=line;
 }
 function finishLine(){
- clearInterval(typing);typing=null;$('.line').textContent=fullLine;
+ clearInterval(typing);typing=null;showLine($('.line'),fullLine);
  if(!page[3])return;
  const div=document.createElement('div');div.className='decide';
  div.innerHTML=page[3].map(c=>'<button class="option">'+icon('star')+c+'</button>').join('');

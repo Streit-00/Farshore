@@ -1,5 +1,15 @@
 # Farshore development changelog
 
+## Checkpoint 35
+
+[Play the test build](./) · [Play the stable game](../)
+
+The dialogue system can now use a custom name and the matching wording for either protagonist. Private samples passed with both profiles and older saves. Animated text reveals the full name together, including accented letters.
+
+The playable opening still uses its original character. New Game selections remain previews and are not saved yet.
+
+Build SHA-256 is `1286da5ad12e62abd5c8892bcfe743716310e252d91135f05fd6ccf059771d9c`.
+
 ## Checkpoint 34
 
 [Play the test build](./) · [Play the stable game](../)
