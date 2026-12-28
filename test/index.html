@@ -2584,6 +2584,18 @@ function portrait(id){
  return '<div class="portrait face-'+id+'"></div>';
 }
 const choose=(speaker,words,choices,action)=>[speaker,words,null,choices,action];
+// Resolve on each visit so a different save can use the same dialogue script.
+const replyTo=(speaker,fallback,{scene,point},lines)=>[speaker,decision=>
+ decision&&decision.scene===scene&&decision.point===point&&Object.hasOwn(lines,decision.answer)
+  ?lines[decision.answer]:fallback];
+function claimTonic(flag){
+ if(g.flags[flag])return;
+ // Stage both changes together. A failed autosave leaves the claim available.
+ const next={...g,date:Date.now(),tonics:g.tonics+1,flags:{...g.flags,[flag]:true}};
+ const result=storeSnapshot(activeCampaign,'auto',next);
+ if(result.ok)g=next;
+ else message('Save skipped. '+result.problem,4200);
+}
 // Only authored interaction IDs travel in a save. Text and actions stay in the script.
 const dialogueScripts=new Map();
 function defineDialogue(id,lines){
@@ -2597,10 +2609,12 @@ function defineDialogue(id,lines){
   // Named choices can pair each label with stable answer and reaction IDs.
   if(row[3].some(option=>typeof option!=='string')){
    const seen=new Set();
-   choice.outcomes=row[3].map(({label,answer,reaction})=>{
+   choice.outcomes=row[3].map(({label,answer,reaction,journal})=>{
     if(![label,answer,reaction].every(v=>typeof v==='string'&&v)||seen.has(answer))
      throw Error('Expected a unique answer ID and a reaction ID.');
     seen.add(answer);
+    // Keep authored notes on the choice, outside the IDs copied into a save.
+    if(journal)(choice.journal??=new Map()).set(answer,journal);
     return {answer,reaction};
    });
    choice[3]=row[3].map(option=>option.label);
@@ -2629,6 +2643,13 @@ function nextPage(){
  if(typing){finishLine();return}
  if(!pages.length){const next=afterTalk;afterTalk=null;next();return}
  page=pages.shift();let [who,line,sound,choices]=page;
+ if(typeof line==='function'){
+  const reply=line(g.decision);
+  line=reply.text??reply;
+  // A field reply can opt into a one-time tonic on acknowledgement.
+  if(reply.tonicFlag&&afterTalk===enterField)
+   afterTalk=()=>{enterField();claimTonic(reply.tonicFlag)};
+ }
  if(page.resume)g.resume=page.resume;
  if(page[5]){scenery(page[5]);wipe()}
  const name=who==='voice'&&g.ending?'Ada':cast[who],hasFace=['ren','pip','orin'].includes(who);
@@ -2802,6 +2823,7 @@ function later(id){
    ['ren','That’s the announcement from my station.'],
    ['pip',bell?'And that’s my mum. I’d know that voice anywhere.':'Mum. Hang on, I’m coming.']],()=>fight(3));
  }else if(id==='train')boardTrain();
+ else if(dialogueScripts.has(id))talk(dialogueRows(id));
 }
 function laterVictory(n){
  const bell=g.ember==='bell',joined=g.party.includes('orin');
@@ -2912,6 +2934,12 @@ function journal(fromMenu=false){
  if(f.returned)notes.push('You returned Vale’s nameplate and received a station pass.');
  else if(f.tag||f.asked)notes.push(f.tag?'Return the nameplate to the stationmaster.':'Look for a winged cat in Bellwake.');
  if(!notes.length)notes.push('Your ticket promises to return one lost thing to its owner.');
+ const d=g.decision;
+ if(d&&knownDecision(d)){
+  const entry=dialogueRows(d.scene,d.point)[0].journal?.get(d.answer);
+  if(entry?.text)notes.push(entry.text);
+  if(entry?.tonicFlag&&f[entry.tonicFlag]===true&&entry.claimed)notes.push(entry.claimed);
+ }
  let content=`<div class="records"><div class="caption">${maps[g.map]} · ${g.tonics} tonics</div>
  <p>${objective()}</p><div class="roster">${g.party.map(id=>{
   const h=Combat.heroes[id],bond=g.bonds[id];
@@ -2919,10 +2947,11 @@ function journal(fromMenu=false){
   <div>${h.maxHp} HP · ${h.maxMp} MP　 ${h.skill}</div>
   <div class="trust">${id==='ren'?'Lost property clerk':('Trust '+bond+' / 3　'+(bond>=2?'+3 damage':' '))}</div></div></div>`
  }).join('')}</div>
- <div class="entries">${notes.map(n=>'<div>'+icon('star')+n+'</div>').join('')}</div>
+ <div class="entries">${notes.map(()=>'<div>'+icon('star')+'</div>').join('')}</div>
  <div class="note">Companions gain +3 damage at 2 trust. HP and MP refill after each fight.</div></div>`;
  const back=fromMenu?()=>pauseMenu(1):closeSheet;
- openSheet('Party & Journal',content,['Back'],back,back,0,true)
+ openSheet('Party & Journal',content,['Back'],back,back,0,true);
+ overlay.querySelectorAll('.entries > div').forEach((line,i)=>line.append(notes[i]));
 }
 ;
 let trail=[],route=[],destination=null,stride=0,near='',points=[];
@@ -2949,7 +2978,19 @@ function fieldMusic(){Sound.music(g.map==='rail'?'end':g.map==='village'?'villag
 function travel(map,x,y,dir){
  Object.assign(g,{map,x,y,dir});resetParty();sfx('transition');wipe();enterField();
 }
+function fieldLandmarks(){
+ const list=landmarks(),d=g.decision;
+ // A local interaction or exit can supply action labels for a named choice.
+ const target=d&&list.find(({goal})=>goal&&goal.scene===d.scene&&goal.point===d.point&&Object.hasOwn(goal.labels,d.answer));
+ if(!target)return list;
+ return list.map(p=>{
+  if(p===target)return {...p,type:'main',label:p.goal.labels[d.answer],currentGoal:true};
+  return p.type==='main'||p.type==='east'?{...p,type:'star'}:p;
+ });
+}
 function objective(){
+ const target=points.find(p=>p.currentGoal);
+ if(target)return target.label;
  let k=g.step;
  if(g.map==='meadow'&&k>1)return 'Cross the eastern bridge';
  if(g.map==='village'&&k>=5)return 'Take the east path to the station';
@@ -2957,7 +2998,7 @@ function objective(){
  'Clear the east gate','Speak to the knight by the fountain','Defeat the Rail Warden','Board the last skyrail'][k];
 }
 function enterField(){
- setMode('field');scenery(g.map);fieldMusic();route=[];destination=null;near='';points=landmarks();
+ setMode('field');scenery(g.map);fieldMusic();route=[];destination=null;near='';points=fieldLandmarks();
  scene.innerHTML=`
  <div class="location"><h3>${icon('pin')}${maps[g.map]}</h3><div>${icon('star')}${objective()}</div></div>
  <div class="hud">
@@ -3063,7 +3104,8 @@ function walk(dt){
  updateNear();
  if(destination&&(range(destination)<=destination.reach*.67||!route.length)){let p=destination;destination=null;if(range(p)<=p.reach)interact(p)}
  if(mode==='field'&&!destination&&!route.length){
-  const exit=points.find(p=>p.type==='west'&&g.x<=29||p.type==='east'&&g.x>=1249);
+  // An exit keeps its travel action even when it carries the main marker.
+  const exit=points.find(p=>p.id==='west'&&g.x<=29||p.id==='east'&&g.x>=1249);
   if(exit)interact(exit);
  }
  return dist>.01;

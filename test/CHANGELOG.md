@@ -1,5 +1,20 @@
 # Farshore development changelog
 
+## Checkpoint 25
+
+[Play the test build](./) · [Play the stable game](../)
+
+This build adds support for following a decision across saves. The checks use a private test interaction. The playable opening has no new scenes or dialogue.
+
+- **22** · A later interaction can respond to the answer in the active save.
+- **23** · A one-time reward and its completion flag are saved together. If the save fails, the player can retry without losing or duplicating the reward.
+- **24** · The objective and main field marker can follow the saved answer, including after backtracking.
+- **25** · The journal can show outcomes already known in the selected save. Loading an earlier save hides outcomes that have yet to happen.
+
+The test page keeps its own saves and settings. The stable game is unchanged.
+
+Build SHA-256 is `4c2488e25f216cba1f1b0722214106e8f394d1fd50cab270d995f3c58893d68e`.
+
 ## Checkpoint 21
 
 [Play the test build](./) · [Play the stable game](../)
