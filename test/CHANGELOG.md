@@ -1,5 +1,16 @@
 # Farshore development changelog
 
+## Checkpoint 28
+
+[Play the test build](./) · [Play the stable game](../)
+
+This checkpoint verifies the Step 25 build. The game files and playable opening are unchanged.
+
+- An import that points to an unknown scene stops before it can replace a save. The earlier save and latest progress remain available.
+- In a private test, two choices from the same save led to different later responses. Reloading each path restored its objective and journal. Revisiting the interaction gave no extra reward.
+
+The test page keeps its own saves and settings. The stable game is unchanged.
+
 ## Checkpoint 25
 
 [Play the test build](./) · [Play the stable game](../)
