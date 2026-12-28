@@ -2147,6 +2147,22 @@ const saveIdentity=Object.freeze({
  format:'farshore.save',version:2,edition:'opening-01',campaign:'A',mode:'normal'
 });
 const campaignIds=Object.freeze(['A','B','C']);
+const profilePresets=Object.freeze({
+ male:Object.freeze(['m01','m02','m03']),female:Object.freeze(['f01','f02','f03'])
+});
+let nameGraphemes;
+function createProfile(input){
+ if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).length!==3)return null;
+ const {gender,presetId,name}=input;
+ if(typeof gender!=='string'||!Object.hasOwn(profilePresets,gender)||!profilePresets[gender].includes(presetId))
+  return null;
+ if(typeof name!=='string'||!/^ *\p{L}\p{M}*(?:[ '’-]?\p{L}\p{M}*)* *$/u.test(name))return null;
+ const trimmed=name.trim();
+ nameGraphemes??=new Intl.Segmenter(undefined,{granularity:'grapheme'});
+ let count=0;
+ for(const part of nameGraphemes.segment(trimmed))if(++count>16)return null;
+ return {gender,presetId,name:trimmed};
+}
 let activeCampaign=saveIdentity.campaign;
 function campaignKey(campaign,k){
  if(!campaignIds.includes(campaign)||typeof k!=='string'||!/^(auto(?:\.[23])?|manual(?:\.[1-9]\d*)?)$/.test(k))return null;
@@ -2211,6 +2227,10 @@ function saveIssue(s,campaign=activeCampaign){
  if(s.edition!==saveIdentity.edition)return 'This save belongs to a different story edition.';
  if(!campaignIds.includes(campaign)||s.campaign!==campaign)return 'This save belongs to a different campaign.';
  if(s.mode!==saveIdentity.mode)return 'This save uses a different game mode.';
+ if(Object.hasOwn(s,'profile')){
+  const profile=createProfile(s.profile);
+  if(!profile||profile.name!==s.profile.name)return 'The saved character profile is invalid.';
+ }
  if(s.resume!==undefined&&(!record(s.resume)||s.ending||typeof s.resume.scene!=='string'||
     typeof s.resume.point!=='string'||!dialogueRows(s.resume.scene,s.resume.point)))
   return 'This story interaction is unavailable.';
@@ -2679,9 +2699,18 @@ function finishLine(){
   page[4](i);
  });
 }
-function start(campaign=saveIdentity.campaign,previous=null){
- if(!campaignIds.includes(campaign))return;
+function newGameState(campaign,profile){
+ if(!campaignIds.includes(campaign))return null;
  const state={...saveIdentity,campaign,step:0,map:'meadow',x:611,y:351,dir:'down',party:['ren'],bonds:{pip:0,orin:0},tonics:2,flags:{},ember:'',ending:''};
+ if(profile!==undefined){
+  state.profile=createProfile(profile);
+  if(!state.profile)return null;
+ }
+ return state;
+}
+function start(campaign=saveIdentity.campaign,previous=null){
+ const state=newGameState(campaign);
+ if(!state)return;
  if(previous&&!replaceCampaign(previous,state))return;
  activeCampaign=campaign;g=state;
  resetCheckpoint(previous?g.map:null);

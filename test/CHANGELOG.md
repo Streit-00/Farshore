@@ -1,5 +1,13 @@
 # Farshore development changelog
 
+## Checkpoint 30
+
+[Play the test build](./) · [Play the stable game](../)
+
+Save data can now retain a character’s gender, appearance preset and custom name within a campaign. Older saves still work without conversion. Character creation controls are coming later. The playable opening is unchanged.
+
+Build SHA-256 is `b80f0d264c9feef3b9ae527ae5a7811edfe8e10954ac1c0e0e89a77fc2383b2b`.
+
 ## Checkpoint 28
 
 [Play the test build](./) · [Play the stable game](../)
