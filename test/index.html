@@ -106,6 +106,18 @@ kbd{font:inherit;font-size:.88em;color:#fffbef;min-width:1.7em;height:1.75em;dis
 .campaign-mode{font:700 .56em/1.2 Nunito,sans-serif;letter-spacing:.11em;text-transform:uppercase;color:var(--mint)}
 .campaigns .option>svg{width:.78em;color:var(--gold)}
 .campaigns .option:disabled>svg{visibility:hidden}
+#heroName{display:block;width:100%;margin-top:.65em;padding:.5em .7em;border:1px solid var(--line);border-radius:.33em;background:var(--ink);color:var(--paper);font:700 max(16px,1.1em)/1.3 Nunito,sans-serif;text-align:center;user-select:text}
+#heroName:focus{outline:2px solid var(--gold);outline-offset:2px}
+#heroName[aria-invalid=true]+#nameHint{color:var(--hot)}
+.sheet .note .profile-name{display:block;font:600 1.55em/1.2 Crimson,serif;color:var(--paper);overflow-wrap:anywhere;margin-bottom:.3em}
+.presets .options{flex-flow:row wrap;gap:.48em}
+.presets .option{flex:1 0 100%}
+.presets .option[data-preset]{flex:1 1 0;min-width:0;flex-direction:column;gap:.25em;padding:.6em .15em}
+.presets .option svg{width:5.25em;max-width:100%;margin-bottom:.2em}
+.presets .option small{margin:0;font-size:.68em}
+.preset-choice{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.4em;margin:.5em 0;color:var(--paper)}
+.preset-choice svg{width:2.8em}
+.preset-choice small{font-size:inherit;color:var(--gold)}
 .replace-campaign strong{color:var(--gold)}
 .save-browser.sheet{width:37em;display:flex;flex-direction:column;max-height:94%;padding:1.2em 1.65em 1.4em}
 .save-browser .ornament{margin-bottom:.1em}
@@ -2443,36 +2455,120 @@ function campaignMenu(isNew,focus){
   if(saved?.profile&&!card.disabled)card.querySelector('.campaign-info small').before(profileName(saved.profile.name));
  });
 }
-function chooseProtagonist(previous,gender){
- const back=()=>campaignMenu(true,campaignIds.indexOf(previous.id));
+function returnToCampaigns(id){
+ campaignMenu(true,campaignIds.indexOf(id));
+ nav.buttons[nav.index].focus();
+}
+function chooseProtagonist(previous,gender,name='',presetId){
+ const back=()=>returnToCampaigns(previous.id);
  openSheet('Protagonist','<p>Choose a protagonist for Campaign '+previous.id+'.</p>',
   ['Male','Female','Back'],i=>{
    if(i===2){back();return}
-   confirmCampaign(previous,i===0?'male':'female');
+   const choice=i===0?'male':'female';
+   enterName(previous,choice,name,choice===gender?presetId:undefined);
   },back,gender==='female'?1:0);
+ if(gender)nav.buttons[nav.index].focus();
 }
-function confirmCampaign(previous,gender){
+function enterName(previous,gender,name,presetId){
+ const back=()=>chooseProtagonist(previous,gender,field.value,presetId);
+ const cancel=()=>returnToCampaigns(previous.id);
+ const help='Use 1–16 characters. Letters and accents are welcome. Single spaces, hyphens and apostrophes can go between letters.';
+ let composing=false;
+ const validate=()=>{
+  const issue=nameIssue(field.value);
+  field.setAttribute('aria-invalid',String(!!issue));
+  hint.textContent=issue||help;
+  return !issue;
+ };
+ const confirm=()=>{
+  if(composing)return;
+  if(!validate()){field.focus();return}
+  choosePreset(previous,gender,field.value.trim(),presetId);
+ };
+ openSheet('Character name',
+  '<div class="note">Campaign '+previous.id+' · '+(gender==='female'?'Female':'Male')+' protagonist</div>'+
+  '<input id="heroName" type="text" dir="auto" aria-label="Character name" aria-describedby="nameHint" '+
+  'autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">'+
+  '<p id="nameHint" class="note" role="status">'+help+'</p>',
+  ['Confirm name','Back','Cancel'],i=>[confirm,back,cancel][i](),back);
+ const field=$('#heroName'),hint=$('#nameHint');
+ field.value=name;
+ field.addEventListener('compositionstart',()=>{composing=true});
+ field.addEventListener('compositionend',()=>{composing=false;validate()});
+ field.oninput=()=>{if(!composing&&field.getAttribute('aria-invalid')==='true')validate()};
+ // Leave text editing, IME candidate selection and Tab navigation to the browser.
+ nav.edit=e=>{
+  if(composing||e.isComposing||e.keyCode===229)return;
+  if(e.key==='Escape'){
+   e.preventDefault();
+   if(!e.repeat)back();
+  }else if(e.key==='Enter'&&e.target===field){
+   e.preventDefault();
+   if(!e.repeat)nav.pick(0);
+  }
+ };
+ field.focus();
+}
+// Temporary menu silhouettes keyed by preset, independent of catalogue order.
+const presetPreviews={
+ m01:['#95e4d7','Tousled','M14 20H11V18H8V16H11V14H7V11H12V9H10V6H15V8H17V4H20V6H24V5H28V8H30V10H27V13H26'],
+ m02:['#ffce87','Curls','M14 20H12V18H10V15H8V11H10V8H13V6H16V7H18V5H22V7H24V6H27V8H29V11H27V13H26'],
+ m03:['#d4b8ff','Topknot','M14 20H13V17H11V12H13V10H16V8H14V5H16V4H20V5H22V8H19V10H24V11H26'],
+ f01:['#95e4d7','Waves','M14 20H13V25H10V27H6V25H8V23H5V20H8V17H10V12H11V9H13V7H16V6H23V7H26V9H28V14H26'],
+ f02:['#ffce87','Ponytail','M14 20H13V12H11V18H9V22H5V20H7V10H9V8H13V10H15V8H17V6H23V7H26V9H28V12H26'],
+ f03:['#d4b8ff','Bob','M14 20H8V17H9V13H10V10H12V8H15V7H23V8H26V10H28V14H26']
+};
+function presetPreview(gender,id){
+ const [light,shape,outline]=presetPreviews[id];
+ return `<svg aria-hidden="true" viewBox="0 0 40 44" shape-rendering="crispEdges" fill="${light}">
+  <path opacity=".2" d="M13 1H27V3H31V6H34V10H37V27H34V31H31V34H27V36H13V34H9V31H6V27H3V10H6V6H9V3H13Z"/>
+  <path d="M14 3H26V5H30V8H33V12H35V26H32V30H29V32H25V34H15V32H11V30H8V26H5V12H7V8H10V5H14Z"/>
+  <path fill="#09182e" d="${outline}V16H28V18H26V20H22V22H25V24H27V29H29V33H26V37H28V39H21V34H18V39H11V37H13V33H8V31H10V27H12V23H15V20Z"/>
+  <path fill="#213953" d="M15 24H20V27H18V30H16V32H11V30H13V27H15Z"/>
+  <path d="M14 21H23V23H17V24H14ZM6 40H34V41H6ZM5 4H6V6H8V7H6V9H5V7H3V6H5ZM35 29H36V31H38V32H36V34H35V32H33V31H35Z"/>
+ </svg>Preset ${profilePresets[gender].indexOf(id)+1} <small>${shape}</small>`;
+}
+function choosePreset(previous,gender,name,presetId){
+ const entries=profilePresets[gender];
+ const back=()=>enterName(previous,gender,name,presetId);
+ const items=entries.map(id=>({html:presetPreview(gender,id)}));
+ openSheet('Appearance','<div class="note">'+(gender==='female'?'Female':'Male')+' protagonist · Temporary previews</div>',
+  [...items,'Back','Cancel'],i=>{
+   if(i<entries.length)confirmCampaign(previous,gender,name,entries[i]);
+   else if(i===entries.length)back();
+   else returnToCampaigns(previous.id);
+  },back,Math.max(0,entries.indexOf(presetId)));
+ overlay.querySelector('.sheet').classList.add('presets');
+ overlay.querySelector('.note').prepend(profileName(name));
+ entries.forEach((id,i)=>nav.buttons[i].dataset.preset=id);
+ const move=nav.move;
+ nav.move=d=>{move(d);nav.buttons[nav.index].focus()};
+ nav.buttons[nav.index].focus();
+}
+function confirmCampaign(previous,gender,name,presetId){
  const {id,saved}=previous;
  // Keep the selection in this menu only. The playable opening still starts without a profile.
- const back=()=>chooseProtagonist(previous,gender);
- const cancel=()=>campaignMenu(true,campaignIds.indexOf(id));
+ const back=()=>choosePreset(previous,gender,name,presetId);
+ const cancel=()=>returnToCampaigns(id);
  const summary='<div class="note"><strong>Campaign '+id+' · '+(gender==='female'?'Female':'Male')+' protagonist</strong>'+
-  '<br>The opening uses the original character. This choice won’t be saved.</div>';
+  '<span class="preset-choice" data-preset="'+presetId+'">'+presetPreview(gender,presetId)+' · Temporary preview</span>'+
+  'The opening uses the original character. These choices won’t be saved.</div>';
  if(saved){
   openSheet('Start over?',
    '<p>Starting over will replace <strong>all manual saves and autosaves in Campaign '+id+'</strong>. This cannot be undone.</p>'+summary,
    ['Back','Cancel','Replace Campaign '+id],i=>[back,cancel,()=>start(id,previous)][i](),back,1);
   overlay.querySelector('.sheet').classList.add('replace-campaign');
-  return;
+ }else{
+  const play=()=>{
+   // An empty slot may have been filled in another tab during character selection.
+   if(campaignInfo(id).records.length){
+    cancel();message('Campaign '+id+' has changed. Check its saves and try again.',4500);return;
+   }
+   start(id);
+  };
+  openSheet('New Game',summary,['Play opening','Back','Cancel'],i=>[play,back,cancel][i](),back);
  }
- const play=()=>{
-  // An empty slot may have been filled in another tab during character selection.
-  if(campaignInfo(id).records.length){
-   cancel();message('Campaign '+id+' has changed. Check its saves and try again.',4500);return;
-  }
-  start(id);
- };
- openSheet('New Game',summary,['Play opening','Back','Cancel'],i=>[play,back,cancel][i](),back);
+ overlay.querySelector('.note').prepend(profileName(name));
 }
 function replaceCampaign(previous,state){
  const {id}=previous,current=campaignInfo(id);
@@ -3397,6 +3493,7 @@ function result(){
 const confirmKeys=['Enter',' ','e','z'],backKeys=['Escape','x','Backspace'];
 function input(e){
  if(e.altKey||e.ctrlKey||e.metaKey)return;
+ if(nav?.edit){nav.edit(e);return}
  const key=e.key.length===1?e.key.toLowerCase():e.key;
  if(key==='Tab')return;
  if(['Enter',' '].includes(key)&&e.target instanceof HTMLButtonElement&&e.target.matches(':focus-visible')&&(!nav||!nav.buttons.includes(e.target)))return;

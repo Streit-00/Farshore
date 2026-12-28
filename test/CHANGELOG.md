@@ -1,5 +1,15 @@
 # Farshore development changelog
 
+## Checkpoint 34
+
+[Play the test build](./) · [Play the stable game](../)
+
+New Game now lets you enter a name with the keyboard or by touch, then choose from three appearance presets for the selected protagonist. The summary shows your name and selected silhouette. Back lets you edit your choices. Cancel leaves the campaign untouched.
+
+The silhouettes are temporary previews. The current opening still uses its original character and does not save these choices.
+
+Build SHA-256 is `10d36d7739fef6fbf20c18bed103c06b2e276b9b0a37272431fe1558a65bf145`.
+
 ## Checkpoint 32
 
 [Play the test build](./) · [Play the stable game](../)
