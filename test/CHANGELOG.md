@@ -1,5 +1,15 @@
 # Farshore development changelog
 
+## Checkpoint 36
+
+[Play the test build](./) · [Play the stable game](../)
+
+The first male preset, Tousled, now shows its portrait in the appearance selector and confirmation. A saved Tousled profile uses the matching field character and portrait in profile-aware dialogue. The other five presets retain their temporary silhouettes.
+
+New Game still previews your choices. The playable opening uses its original character and does not save these selections yet. Existing saves stay unchanged.
+
+Build SHA-256 is `4efd4db8b8b85dd809c019bca83f39dd73c41a203333bcb29ef672dbcc9bca86`.
+
 ## Checkpoint 35
 
 [Play the test build](./) · [Play the stable game](../)
