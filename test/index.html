@@ -2573,16 +2573,16 @@ function choosePreset(previous,gender,name,presetId){
 }
 function confirmCampaign(previous,gender,name,presetId){
  const {id,saved}=previous;
- // Keep the selection in this menu only. The playable opening still starts without a profile.
+ const profile={gender,name,presetId};
  const back=()=>choosePreset(previous,gender,name,presetId);
  const cancel=()=>returnToCampaigns(id);
  const summary='<div class="note"><strong>Campaign '+id+' · '+(gender==='female'?'Female':'Male')+' protagonist</strong>'+
   '<span class="preset-choice" data-preset="'+presetId+'">'+presetPreview(gender,presetId)+(presetAppearance(presetId)?'':' · Temporary preview')+'</span>'+
-  'The opening uses the original character. These choices won’t be saved.</div>';
+  'Your choices will be saved with this campaign.</div>';
  if(saved){
   openSheet('Start over?',
    '<p>Starting over will replace <strong>all manual saves and autosaves in Campaign '+id+'</strong>. This cannot be undone.</p>'+summary,
-   ['Back','Cancel','Replace Campaign '+id],i=>[back,cancel,()=>start(id,previous)][i](),back,1);
+   ['Back','Cancel','Replace Campaign '+id],i=>[back,cancel,()=>start(id,previous,profile)][i](),back,1);
   overlay.querySelector('.sheet').classList.add('replace-campaign');
  }else{
   const play=()=>{
@@ -2590,7 +2590,7 @@ function confirmCampaign(previous,gender,name,presetId){
    if(campaignInfo(id).records.length){
     cancel();message('Campaign '+id+' has changed. Check its saves and try again.',4500);return;
    }
-   start(id);
+   start(id,null,profile);
   };
   openSheet('New Game',summary,['Play opening','Back','Cancel'],i=>[play,back,cancel][i](),back);
  }
@@ -2898,8 +2898,8 @@ function newGameState(campaign,profile){
  }
  return state;
 }
-function start(campaign=saveIdentity.campaign,previous=null){
- const state=newGameState(campaign);
+function start(campaign=saveIdentity.campaign,previous=null,profile){
+ const state=newGameState(campaign,profile);
  if(!state)return;
  if(previous&&!replaceCampaign(previous,state))return;
  activeCampaign=campaign;g=state;

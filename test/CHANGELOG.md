@@ -1,5 +1,17 @@
 # Farshore development changelog
 
+## Checkpoint 38
+
+[Play the test build](./) · [Play the stable game](../)
+
+New Game now saves your protagonist’s gender, name and appearance preset in the campaign you choose. Continue brings those choices back. You can still go back or cancel without changing any saves.
+
+Starting over in an occupied campaign requires explicit confirmation. Cancel is selected by default. Existing saves without a character profile keep their original identity.
+
+Some artwork is still temporary, and the current opening still uses its original dialogue.
+
+Build SHA-256 is `b1ad713774148a3478dc34e009ac661040e5f60f81708c7859cb6f5e74f5e82e`.
+
 ## Checkpoint 37
 
 [Play the test build](./) · [Play the stable game](../)
