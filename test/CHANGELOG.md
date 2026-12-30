@@ -1,5 +1,15 @@
 # Farshore development changelog
 
+## Checkpoint 37
+
+[Play the test build](./) · [Play the stable game](../)
+
+A saved Tousled profile now shows its portrait, matching idle sprite and chosen name together in battle. Turn prompts, enemy warnings and target selection use that name too. The party panel makes room for longer names on narrow screens.
+
+New Game still previews your choices without saving them. We tested the new battle display with prepared profiles. Existing saves keep their original characters. Combat rules are unchanged.
+
+Build SHA-256 is `f2d926d78316cdb6a88436a9319f6ae43e15943ccffb8d2522c987e6d9eebb3c`.
+
 ## Checkpoint 36
 
 [Play the test build](./) · [Play the stable game](../)

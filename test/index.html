@@ -237,6 +237,8 @@ kbd{font:inherit;font-size:.88em;color:#fffbef;min-width:1.7em;height:1.75em;dis
 .round svg{width:1em}
 #log{left:50%;transform:translateX(-50%);top:1.5em;padding:.6em 1.2em;font-size:.86em;white-space:nowrap;letter-spacing:.01em}
 .foe{width:12.45em;padding:.5em .7em;transform:translate(-50%,-100%);font-size:.92em}
+#scene:has(.allyname .profile-name) .foe:only-child{width:17em}
+.intent:has(.profile-name){line-height:1.2}
 .foe b{font:600 1.15em/1.1 Crimson,serif}
 .foe span{font-size:.73em;color:var(--soft);margin-left:auto}
 .meter{height:.38em;border-radius:.18em;background:#0006;overflow:hidden;flex:1}
@@ -256,9 +258,16 @@ kbd{font:inherit;font-size:.88em;color:#fffbef;min-width:1.7em;height:1.75em;dis
 .detail{margin-top:.7em;color:var(--soft);font-size:.8em}
 #allies{width:46%;display:grid;gap:.14em;padding-left:1.15em;border-left:1px solid #c6a67450}
 .ally{display:flex;padding:.1em;align-items:center;gap:.58em;border:1px solid transparent;border-radius:.26em}
-.ally .portrait{width:2.44em;height:2.44em;border-radius:.2em}
+.ally .portrait,.ally>svg{width:2.44em;height:2.44em;border-radius:.2em;flex:none}
 .allyname{font:600 1.1em Crimson,serif;width:4.3em;display:flex;gap:.35em;align-items:center}
 .allyname svg{width:.68em;color:var(--mint)}
+#allies:has(.profile-name) .allyname{width:47%;line-height:1.12}
+.allyname .profile-name,.intent .profile-name,.cmd .profile-name{overflow-wrap:anywhere}
+.allyname .profile-name{text-wrap:balance}
+.allyname:has(.profile-name) svg{flex:none}
+.cmd:has(.profile-name){padding:0 .4em;gap:.3em}
+.cmd .profile-name{font-size:.8em;line-height:1.05}
+.cmd:has(.profile-name) small{white-space:nowrap}
 .ally.active{background:#ffdf8c17;border-color:#efc4806b;color:var(--gold)}
 .ally.fallen{opacity:.5}
 .focused{outline:2px solid #ffcc72}
@@ -343,6 +352,7 @@ kbd{font:inherit;font-size:.88em;color:#fffbef;min-width:1.7em;height:1.75em;dis
  .round{font-size:min(3.5cqw,2.3vh);top:1.4vh;left:50%;transform:translateX(-50%)}
  #log{font-size:min(3.1cqw,2vh);white-space:normal;top:7.7vh;width:94%;text-align:center;line-height:1.25}
  #foes{position:absolute;top:calc(39% - 18cqw);transform:translateY(-100%);display:flex;justify-content:center;left:0;right:0;gap:2cqw}
+ #scene:has(.allyname .profile-name) #foes{transform:translateY(calc(-100% + 5cqw))}
  .foe{position:static;transform:none;font-size:min(3.2cqw,2.2vh);width:45cqw}
  .result{font-size:3.32cqw}
 }
@@ -2513,7 +2523,7 @@ function enterName(previous,gender,name,presetId){
 }
 // Resolve both views from the same persistent ID, never from the menu position.
 const presetArt=Object.freeze({
- m01:Object.freeze({portrait:'ren',field:'ren'})
+ m01:Object.freeze({portrait:'ren',field:'ren',battleIdle:'ren'})
 });
 function presetAppearance(id){
  return Object.hasOwn(presetArt,id)?presetArt[id]:null;
@@ -2528,16 +2538,20 @@ const presetPreviews={
  f03:['#d4b8ff','Bob','M14 20H8V17H9V13H10V10H12V8H15V7H23V8H26V10H28V14H26']
 };
 function presetPreview(gender,id){
- const [light,shape,outline]=presetPreviews[id],appearance=presetAppearance(id);
+ const shape=presetPreviews[id][1],appearance=presetAppearance(id);
  const label='Preset '+(profilePresets[gender].indexOf(id)+1)+' <small>'+shape+'</small>';
  if(appearance)return '<span class="preset-frame" aria-hidden="true"><span class="portrait face-'+appearance.portrait+'"></span></span>'+label;
+ return presetSilhouette(id)+label;
+}
+function presetSilhouette(id){
+ const [light,,outline]=presetPreviews[id];
  return `<svg aria-hidden="true" viewBox="0 0 40 44" shape-rendering="crispEdges" fill="${light}">
   <path opacity=".2" d="M13 1H27V3H31V6H34V10H37V27H34V31H31V34H27V36H13V34H9V31H6V27H3V10H6V6H9V3H13Z"/>
   <path d="M14 3H26V5H30V8H33V12H35V26H32V30H29V32H25V34H15V32H11V30H8V26H5V12H7V8H10V5H14Z"/>
   <path fill="#09182e" d="${outline}V16H28V18H26V20H22V22H25V24H27V29H29V33H26V37H28V39H21V34H18V39H11V37H13V33H8V31H10V27H12V23H15V20Z"/>
   <path fill="#213953" d="M15 24H20V27H18V30H16V32H11V30H13V27H15Z"/>
   <path d="M14 21H23V23H17V24H14ZM6 40H34V41H6ZM5 4H6V6H8V7H6V9H5V7H3V6H5ZM35 29H36V31H38V32H36V34H35V32H33V31H35Z"/>
- </svg>`+label;
+ </svg>`;
 }
 function choosePreset(previous,gender,name,presetId){
  const entries=profilePresets[gender];
@@ -3386,12 +3400,21 @@ function drawField(t,dt){
 }
 ;
 let b=null,fightNo=0,coords={},fx=null,aim=null,battleTip='',turnChoice=0;
-const heroName=id=>Combat.heroes[id].name;
+function battleName(u){
+ return u.id==='ren'&&g.profile?profileName(u.name).outerHTML:u.name;
+}
+function battlePortrait(id){
+ if(id!=='ren'||!g.profile)return portrait(id);
+ const face=presetAppearance(g.profile.presetId)?.portrait;
+ return face?portrait(face):presetSilhouette(g.profile.presetId);
+}
 const meter=(hp,max,kind='hp')=>`<div class="meter ${kind}"><i style="width:${100*hp/max}%"></i></div>`;
 function fight(n){
  setMode('fight');scenery(n===3?'rail':'battle');wipe();sfx('transition');
  Sound.music(n===3?'boss':'battle');fightNo=n;
  b=Combat.create(n,g.party,g.tonics,g.bonds);fx=null;aim=null;
+ // Only the encounter's display name changes. Combat actions still use the original ID.
+ if(g.profile)b.heroes.find(u=>u.id==='ren').name=g.profile.name;
  const duo=b.heroes.length===2,solo=b.heroes.length===1;
  coords={
  ren:solo?[951,431,3]:duo?[888,409,3]:[855,396,3],
@@ -3413,18 +3436,18 @@ function updateStats(){
   return `<div class="foe ${aim===u.id?'focused':''}" style="left:${x/12.8}%;top:${(y-height-24)/7.2}%">
     <div class="row"><b>${u.name}</b><span>${u.hp} / ${u.maxHp}</span></div>
     ${meter(u.hp,u.maxHp,'enemy')}
-    <div class="intent ${a?.heavy?'hot':''}">${a?(a.heavy?'⚠ ':'')+a.name+' → '+target.name+' · '+(target.guard?Math.ceil(a.damage/4):a.damage):' '}</div></div>`
+    <div class="intent ${a?.heavy?'hot':''}">${a?(a.heavy?'⚠ ':'')+a.name+' → '+battleName(target)+' · '+(target.guard?Math.ceil(a.damage/4):a.damage):' '}</div></div>`
  }).join('');
  $('#allies').innerHTML=b.heroes.map(u=>`
   <div class="ally ${u.id===b.actor&&!fx?'active':''} ${u.hp?'':'fallen'} ${aim===u.id?'focused':''}">
-  ${portrait(u.id)}<div class="allyname">${u.name}${u.bonded?icon('heart'):''}${u.guard?icon('guard'):''}</div>
+  ${battlePortrait(u.id)}<div class="allyname">${battleName(u)}${u.bonded?icon('heart'):''}${u.guard?icon('guard'):''}</div>
   <div class="values"><div><span>HP</span>${meter(u.hp,u.maxHp)}<span>${u.hp}/${u.maxHp}</span></div>
   <div><span>MP</span>${meter(u.mp,u.maxMp,'mp')}<span>${u.mp}/${u.maxMp}</span></div></div>
   </div>`).join('');
 }
 function log(text){$('#log').textContent=text}
 function showActions(index=0){
- const commands=b.commands(),actor=heroName(b.actor);
+ const commands=b.commands(),actor=battleName(b.heroes.find(u=>u.id===b.actor));
  turnChoice=index;aim=null;
  updateStats();log(battleTip);
  $('#commands').innerHTML=`<div class="turn">${actor}’s turn</div>
@@ -3440,7 +3463,7 @@ function showActions(index=0){
 function targets(cmd){
  const list=cmd.targets.map(id=>[...b.heroes,...b.enemies].find(u=>u.id===id));
  $('#commands').innerHTML=`<div class="turn">${cmd.name} · Select target</div>
- <div class="actions">${list.map(u=>'<button class="cmd">'+u.name+'<small>'+u.hp+' HP</small></button>').join('')}
+ <div class="actions">${list.map(u=>'<button class="cmd">'+battleName(u)+'<small>'+u.hp+' HP</small></button>').join('')}
  <button class="cmd">${icon('back')}Back</button></div><div class="detail">${cmd.description}</div>`;
  const back=()=>showActions(turnChoice);
  navigation($('#commands'),'.cmd',i=>{if(i===list.length)back();else stepFight(cmd.id,list[i].id)},0,back,i=>{aim=list[i]?.id;updateStats()});
@@ -3486,7 +3509,9 @@ function drawFight(t){
     ctx.fillStyle='#ffe88a';ctx.strokeStyle='#563315';ctx.lineWidth=2;ctx.stroke();ctx.fill();ctx.restore()
    }
   }
-  Sprites.draw(ctx,u.id,x,y,s,enemy?'right':'left',0,pose,t);
+  const idle=u.id==='ren'&&pose==='battle'&&!actor;
+  const sprite=idle?presetAppearance(g.profile?.presetId)?.battleIdle??u.id:u.id;
+  Sprites.draw(ctx,sprite,x,y,s,enemy?'right':'left',0,pose,t);
   ctx.restore()
  });
  dust(t);
