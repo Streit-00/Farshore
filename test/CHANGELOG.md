@@ -1,5 +1,15 @@
 # Farshore development changelog
 
+## Checkpoint 39 · Waves
+
+[Play the test build](./) · [Play the stable game](../)
+
+Waves now has a matching portrait, a standing pose when facing down in the field and a waiting pose in battle. If you already chose Waves, Continue shows the new artwork with your saved name and progress.
+
+Other movements and battle actions still use the original sprites. Four appearance choices still have temporary previews. Older saves without a character profile keep their original appearance.
+
+Build SHA-256 is `5bc7f03b0856612c0c3be150e494b1dbed7a4117979b1fafb8982587d35028e6`.
+
 ## Checkpoint 38
 
 [Play the test build](./) · [Play the stable game](../)
