@@ -1,5 +1,17 @@
 # Farshore development changelog
 
+## Step 50 · First playable review
+
+[Play the test build](./) · [Play the stable game](../)
+
+Start a new campaign to try the revised opening. Check your chosen name and portrait in the journal, then save and use Continue to see whether your choices and next objective are still clear. Some character movements still use temporary artwork.
+
+If a save fails, the warning now stays available until you dismiss it or save successfully. Dismiss does not save progress. Try a manual save before leaving or loading another campaign.
+
+**Earlier test saves** from a different story edition stay visible and protected. Use an empty campaign. If all three contain incompatible saves, try a separate browser profile instead of clearing your data. The stable game uses separate storage.
+
+Test build SHA-256 is `312a6ed7ae2e3f6ad419e85ed114ebf21a6cf93fc3c51b001d395f63a7c31969`.
+
 ## Checkpoint 39 · Waves
 
 [Play the test build](./) · [Play the stable game](../)
